@@ -317,6 +317,11 @@ public class AudioPlayer: NamedNode {
     {
         var formatHasChanged = false
 
+        // Stop before replacing the file so that its didSet doesn't restart playback
+        // with the previous file's edit times; start again once they are reset.
+        let wasPlaying = status == .playing
+        if wasPlaying { stop() }
+
         if let currentFile = self.file,
            currentFile.fileFormat != file.fileFormat
         {
@@ -344,6 +349,8 @@ public class AudioPlayer: NamedNode {
         if isBuffered {
             updateBuffer()
         }
+
+        if wasPlaying { play() }
     }
 
     /// Load a buffer for playing directly
