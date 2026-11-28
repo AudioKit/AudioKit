@@ -333,6 +333,12 @@ public class AudioPlayer: NamedNode {
             editEndTime = 0
         }
 
+        // A stopped player may still hold a seek position from the previous file.
+        // Clear it so the new file starts from its own beginning.
+        if status == .stopped {
+            seekStartTime = nil
+        }
+
         if formatHasChanged {
             makeInternalConnections()
         }
