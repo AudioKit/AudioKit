@@ -4,6 +4,16 @@ import AudioKit
 import XCTest
 
 class TableTests: XCTestCase {
+    func testDownSampleCount() {
+        let ramp = (0 ..< 2048).map { Float($0) }
+        let samples = ramp.downSample(to: 64)
+        XCTAssertEqual(samples.count, 64)
+        XCTAssertEqual(samples.last, 2016.5)
+
+        let tables = Table.downSampleTables(inputTables: [Table(ramp)], to: 64)
+        XCTAssertEqual(tables[0].content.count, 64)
+    }
+
     @available(macOS 10.15, iOS 13.0, tvOS 13.0, *)
     func testReverseSawtooth() {
         let engine = AudioEngine()

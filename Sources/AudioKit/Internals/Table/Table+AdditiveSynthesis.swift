@@ -337,7 +337,8 @@ public extension Table {
         let filter = [Float](repeating: 1 / Float(filterLength), count: Int(filterLength))
 
         let decimationFactor = inputSampleCount / sampleCount
-        let outputLength = vDSP_Length((inputLength - filterLength) / vDSP_Length(decimationFactor))
+        let availableLength = (inputLength - filterLength) / vDSP_Length(decimationFactor) + 1
+        let outputLength = min(vDSP_Length(sampleCount), availableLength)
 
         var outputTables: [Table] = []
         for inputTable in inputTables {
