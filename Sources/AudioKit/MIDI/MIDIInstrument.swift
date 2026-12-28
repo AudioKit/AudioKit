@@ -20,6 +20,9 @@ open class MIDIInstrument: Node, MIDIListener, NamedNode {
     /// MIDI Input
     open var midiIn = MIDIEndpointRef()
 
+    // Keep ownership separate from the public MIDI input, which callers can change.
+    private var ownedMIDIEndpoint = MIDIEndpointRef()
+
     /// Name of the instrument
     open var name = "MIDIInstrument"
 
@@ -37,6 +40,12 @@ open class MIDIInstrument: Node, MIDIListener, NamedNode {
         hideVirtualMIDIPort()
     }
 
+    deinit {
+        if ownedMIDIEndpoint != 0 {
+            CheckError(MIDIEndpointDispose(ownedMIDIEndpoint))
+        }
+    }
+
     /// Enable MIDI input from a given MIDI client
     ///
     /// - Parameters:
@@ -46,19 +55,44 @@ open class MIDIInstrument: Node, MIDIListener, NamedNode {
     open func enableMIDI(_ midiClient: MIDIClientRef = MIDI.sharedInstance.client,
                          name: String? = nil) {
         let cfName = (name ?? self.name) as CFString
-        CheckError(MIDIDestinationCreateWithBlock(midiClient, cfName, &midiIn) { packetList, _ in
+        let receiver = EventReceiver(self)
+        var endpoint = MIDIEndpointRef()
+        let result = MIDIDestinationCreateWithBlock(midiClient, cfName, &endpoint) { packetList, _ in
             withUnsafePointer(to: packetList.pointee.packet) { packetPtr in
                 var p = packetPtr
                 for _ in 1...packetList.pointee.numPackets {
                     for event in p.pointee {
                         DispatchQueue.main.async {
-                            self.handle(event: event)
+                            receiver.handle(event: event)
                         }
                     }
                     p = UnsafePointer<MIDIPacket>(MIDIPacketNext(p))
                 }
             }
-        })
+        }
+        CheckError(result)
+        guard result == noErr else { return }
+
+        if ownedMIDIEndpoint != 0 {
+            CheckError(MIDIEndpointDispose(ownedMIDIEndpoint))
+        }
+        ownedMIDIEndpoint = endpoint
+        midiIn = endpoint
+    }
+
+    // The weak reference is initialized before sharing and only read on the main actor.
+    // CoreMIDI and queued callbacks retain this receiver, not the instrument.
+    private final class EventReceiver: @unchecked Sendable {
+        private weak var instrument: MIDIInstrument?
+
+        init(_ instrument: MIDIInstrument) {
+            self.instrument = instrument
+        }
+
+        @MainActor
+        func handle(event: MIDIEvent) {
+            instrument?.handle(event: event)
+        }
     }
 
     private func handle(event: MIDIEvent) {
