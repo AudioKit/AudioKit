@@ -333,7 +333,7 @@ public extension Array where Element == Float {
 
         let decimationFactor = inputSampleCount / sampleCount
         let availableLength = (inputLength - filterLength) / vDSP_Length(decimationFactor) + 1
-        let outputLength = min(vDSP_Length(sampleCount), availableLength)
+        let outputLength = Swift.min(vDSP_Length(sampleCount), availableLength)
 
         var outputFloats = [Float](repeating: 0, count: Int(outputLength))
         vDSP_desamp(self,

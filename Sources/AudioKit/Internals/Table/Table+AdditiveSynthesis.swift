@@ -338,7 +338,7 @@ public extension Table {
 
         let decimationFactor = inputSampleCount / sampleCount
         let availableLength = (inputLength - filterLength) / vDSP_Length(decimationFactor) + 1
-        let outputLength = min(vDSP_Length(sampleCount), availableLength)
+        let outputLength = Swift.min(vDSP_Length(sampleCount), availableLength)
 
         var outputTables: [Table] = []
         for inputTable in inputTables {
